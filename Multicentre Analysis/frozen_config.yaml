@@ -1,0 +1,708 @@
+general_tables:
+  - table_name: funding_source_by_ethnicity
+    analysis_type: categorical_stats
+    value_column: financing_method
+    grouping_column: ethnicity_hfea
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05                                          
+
+  - table_name: imd_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: imd_decile
+    index_column: ethnicity_hfea
+    column_name_format: "{stat_val}"
+    transpose: false
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: treatment_type_by_ethnicity
+    analysis_type: categorical_stats
+    value_column: protocol_type
+    grouping_column: ethnicity_hfea
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    filters:
+      protocol_type:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+pre_factor_tables:
+  - table_name: descriptive_age_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: age
+    index_column: ethnicity_hfea
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      age:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_bmi_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: bmi
+    index_column: ethnicity_hfea
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      bmi:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: AMH
+    index_column: ethnicity_hfea
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      AMH:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_by_age
+    analysis_type: descriptive_stats
+    value_column: AMH
+    index_column: age_group_2bins
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      AMH:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_by_bmi
+    analysis_type: descriptive_stats
+    value_column: AMH
+    index_column: bmi_group_2bins
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      AMH:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_by_ethnicity_age
+    analysis_type: descriptive_stats
+    value_column: AMH
+    index_column: age_group_2bins
+    columns_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      AMH:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_by_ethnicity_bmi
+    analysis_type: descriptive_stats
+    value_column: AMH
+    index_column: bmi_group_2bins
+    columns_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      AMH:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: categorical_infertility_by_ethnicity
+    analysis_type: categorical_stats
+    value_column: infertility_diagnosis_type
+    grouping_column: ethnicity_hfea
+    handle_nan_in_value_col_as: 'drop'
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    sort_columns_col_values: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_anovulation_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: anovulation
+    outcome_label: Anovulation
+    group_by_column: ethnicity_hfea
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_emt_start_plus_10_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: emt_at_start_plus_10
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      emt_at_start_plus_10:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_emt_at_start_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: emt_at_start
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      emt_at_start:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_emt_transfer_minus_7_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: emt_transfer_minus_7
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      emt_transfer_minus_7:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_final_emt_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: emt_final_scan
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      emt_final_scan:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_estrogen_duration_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: estrogen_duration
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      estrogen_duration:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_progestogen_duration_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: progestogen_duration
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      progestogen_duration:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_e2_to_7mm_emt_days_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: e2_to_7mm_days
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      e2_to_7mm_days:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: emt_lt_8mm_at_days_9_11_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: emt_at_start_plus_10_lt_8
+    outcome_label: 'EMT < 8mm (Days 9-11)'
+    group_by_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      emt_at_start_plus_10_lt_8:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: emt_lt_8mm_at_days_9_11_by_ethnicity_male_factor
+    analysis_type: rate_stats
+    outcome_column: emt_at_start_plus_10_lt_8
+    outcome_label: 'EMT < 8mm (Days 9-11)'
+    group_by_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      emt_at_start_plus_10_lt_8:
+        notna: true
+      infertility_diagnosis_type:
+        eq: 'Male Factor'
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+intermediate_outcomes_tables:
+  - table_name: descriptive_embryos_transferred_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: embryos_transferred
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      embryos_transferred:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_>1_embryos_transferred_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: '>1 transferred'
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      '>1 transferred':
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_best_transferred_embryo_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: best_transfer_neqsi
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      best_transfer_neqsi:
+        notna: true
+        min: 2 # min valid neqsi. We used 1 for cleavage state.
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_best_transferred_quality_by_ethnicity
+    analysis_type: categorical_stats
+    value_column: best_transfer_quality
+    grouping_column: ethnicity_hfea
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    filters:
+      best_transfer_quality:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_pct_transferred_good_embryo_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: pct_good_quality_transferred
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      pct_good_quality_transferred:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_avg_embryo_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: avg_neqsi_score
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      avg_neqsi_score:
+        notna: true
+        min: 2 # min valid neqsi. We used 1 for cleavage state.
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_avg_transferred_embryo_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: avg_transferred_neqsi_score
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      avg_transferred_neqsi_score:
+        notna: true
+        min: 2 # min valid neqsi. We used 1 for cleavage state.
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: decriptive_implant_rate_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: implant_rate
+    index_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    calculate_ci: true
+    confidence_level: 0.95
+    filters:
+      implant_rate:
+        notna: true
+        min: 0
+        max: 1
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: decriptive_implant_rate_by_ethnicity_protocol
+    analysis_type: descriptive_stats
+    value_column: implant_rate
+    index_column: protocol_type
+    columns_column: ethnicity_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    calculate_ci: true
+    confidence_level: 0.95
+    filters:
+      implant_rate:
+        notna: true
+        min: 0
+        max: 1
+      protocol_type:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+pregnancy_outcomes_tables:
+  - table_name: live_birth_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: live_birth
+    outcome_label: Live Birth
+    group_by_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      live_birth:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: live_birth_by_ethnicity_protocol
+    analysis_type: rate_stats
+    outcome_column: live_birth
+    outcome_label: Live Birth
+    group_by_column: protocol_type
+    columns_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      live_birth:
+        min: 0
+      protocol_type:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: live_birth_by_protocol_within_ethnicity
+    analysis_type: rate_stats
+    outcome_column: live_birth
+    outcome_label: Live Birth
+    group_by_column: ethnicity_hfea
+    columns_column: protocol_type
+    save_raw_data: true
+    filters:
+      live_birth:
+        min: 0
+      protocol_type:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: 'HRT with Downregulation' # Change this to 'HRT' or 'HRT with Downregulation' to change reference
+      compared_groups: ['HRT', 'HRT with Downregulation', 'Natural']
+      alpha: 0.05
+  
+  - table_name: miscarriage_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: miscarriage
+    outcome_label: Miscarriage
+    group_by_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      miscarriage:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: miscarriage_by_ethnicity_protocol
+    analysis_type: rate_stats
+    outcome_column: miscarriage
+    outcome_label: Miscarriage
+    group_by_column: protocol_type
+    columns_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      miscarriage:
+        min: 0
+      protocol_type:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: biochem_preg_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: biochem_preg
+    outcome_label: Biochem Preg
+    group_by_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      biochem_preg:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: biochem_preg_by_ethnicity_protocol
+    analysis_type: rate_stats
+    outcome_column: biochem_preg
+    outcome_label: Biochem Preg
+    group_by_column: protocol_type
+    columns_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      biochem_preg:
+        min: 0
+      protocol_type:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: clinical_preg_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: clinical_preg
+    outcome_label: Clinical Preg
+    group_by_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      clinical_preg:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: clinical_preg_by_ethnicity_protocol
+    analysis_type: rate_stats
+    outcome_column: clinical_preg
+    outcome_label: Clinical Preg
+    group_by_column: protocol_type
+    columns_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      clinical_preg:
+        min: 0
+      protocol_type:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: live_birth_by_ethnicity_trigger
+    analysis_type: rate_stats
+    outcome_column: live_birth
+    outcome_label: Live Birth
+    group_by_column: trigger_map
+    columns_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      live_birth:
+        min: 0
+      trigger_map:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: live_birth_by_ethnicity_year_of_treatment
+    analysis_type: rate_stats
+    outcome_column: live_birth
+    outcome_label: Live Birth
+    group_by_column: year_of_treatment
+    columns_column: ethnicity_hfea
+    save_raw_data: true
+    filters:
+      live_birth:
+        min: 0
+      year_of_treatment:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: lbr_by_ethnicity_prior_fresh_transfer
+    analysis_type: rate_stats
+    outcome_column: live_birth
+    outcome_label: 'Live Birth'
+    group_by_column: ethnicity_hfea
+    columns_column: had_fresh_transfer
+    save_raw_data: true
+    filters:
+      live_birth:
+        min: 0
+      had_fresh_transfer:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: True
+      compared_groups: [True, False]
+      alpha: 0.05

@@ -1,0 +1,2405 @@
+general_tables:
+  - table_name: funding_source_by_ethnicity
+    analysis_type: categorical_stats
+    value_column: Financing Method
+    grouping_column: Ethnicity HFEA
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05                                          
+
+  - table_name: imd_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: imd_decile
+    index_column: Ethnicity HFEA
+    column_name_format: "{stat_val}"
+    transpose: false
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: treatment_type_by_ethnicity
+    analysis_type: categorical_stats
+    value_column: treatment_mapping
+    grouping_column: Ethnicity HFEA
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    filters:
+      treatment_mapping:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: trigger_by_ethnicity_protocol
+    analysis_type: categorical_stats
+    value_column: protocol/trigger
+    grouping_column: Ethnicity HFEA
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    filters:
+      protocol/trigger: [LONG/HCG, SHORT/HCG, SHORT/GNRH]
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+pre_factor_tables:
+  - table_name: descriptive_age_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: Age at Egg Collection
+    index_column: Ethnicity HFEA
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: anova
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_bmi_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: BMI
+    index_column: Ethnicity HFEA
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_afc_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: final_afc_total
+    index_column: Ethnicity HFEA
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      final_afc_total:
+        min: 1
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_afc_by_age
+    analysis_type: descriptive_stats
+    value_column: final_afc_total
+    index_column: age_group_hfea
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      final_afc_total:
+        min: 1
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+  
+  - table_name: descriptive_afc_by_bmi
+    analysis_type: descriptive_stats
+    value_column: final_afc_total
+    index_column: bmi_group_2bins
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      final_afc_total:
+        min: 1
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+
+  - table_name: descriptive_afc_by_bmi_anovulation
+    analysis_type: descriptive_stats
+    value_column: final_afc_total
+    index_column: anovulation
+    columns_column: bmi_group_2bins
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      final_afc_total:
+        min: 1
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+
+  - table_name: descriptive_afc_by_bmi_hfea
+    analysis_type: descriptive_stats
+    value_column: final_afc_total
+    index_column: bmi_group_hfea
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      final_afc_total:
+        min: 1
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+
+  - table_name: descriptive_afc_by_bmi_hfea_anovulation
+    analysis_type: descriptive_stats
+    value_column: final_afc_total
+    index_column: anovulation
+    columns_column: bmi_group_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      final_afc_total:
+        min: 1
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+  
+  - table_name: descriptive_afc_by_age_2bins
+    analysis_type: descriptive_stats
+    value_column: final_afc_total
+    index_column: age_group_2bins
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      final_afc_total:
+        min: 1
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+  
+  - table_name: descriptive_afc_by_anovulation
+    analysis_type: descriptive_stats
+    value_column: final_afc_total
+    index_column: anovulation
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      final_afc_total:
+        min: 1
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+  
+  - table_name: descriptive_afc_by_ethnicity_age
+    analysis_type: descriptive_stats
+    value_column: final_afc_total
+    index_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      final_afc_total:
+        min: 1
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_afc_by_ethnicity_bmi
+    analysis_type: descriptive_stats
+    value_column: final_afc_total
+    index_column: bmi_group_2bins
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      final_afc_total:
+        min: 1
+      BMI:
+        min: 18
+        max: 50
+
+  - table_name: descriptive_afc_by_ethnicity_age_2bins
+    analysis_type: descriptive_stats
+    value_column: final_afc_total
+    index_column: age_group_2bins
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      final_afc_total:
+        min: 1
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: adj_amh
+    index_column: Ethnicity HFEA
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      adj_amh:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_by_age
+    analysis_type: descriptive_stats
+    value_column: adj_amh
+    index_column: age_group_hfea
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      adj_amh:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_by_bmi
+    analysis_type: descriptive_stats
+    value_column: adj_amh
+    index_column: bmi_group_2bins
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      adj_amh:
+        min: 0
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+
+  - table_name: descriptive_amh_by_bmi_hfea
+    analysis_type: descriptive_stats
+    value_column: adj_amh
+    index_column: bmi_group_hfea
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      adj_amh:
+        min: 0
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+
+  - table_name: descriptive_amh_by_bmi_hfea_anovulation
+    analysis_type: descriptive_stats
+    value_column: adj_amh
+    index_column: anovulation
+    columns_column: bmi_group_hfea
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      adj_amh:
+        min: 0
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_by_age_2bins
+    analysis_type: descriptive_stats
+    value_column: adj_amh
+    index_column: age_group_2bins
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      adj_amh:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+
+  - table_name: descriptive_amh_by_anovulation
+    analysis_type: descriptive_stats
+    value_column: adj_amh
+    index_column: anovulation
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      adj_amh:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_by_ethnicity_age
+    analysis_type: descriptive_stats
+    value_column: adj_amh
+    index_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      adj_amh:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_amh_by_ethnicity_age_5s
+    analysis_type: descriptive_stats
+    value_column: adj_amh
+    index_column: age_group_5s
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      adj_amh:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+  
+  - table_name: descriptive_amh_by_ethnicity_bmi
+    analysis_type: descriptive_stats
+    value_column: adj_amh
+    index_column: bmi_group_2bins
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      adj_amh:
+        min: 0
+      BMI:
+        min: 18
+        max: 50
+
+  - table_name: descriptive_amh_by_ethnicity_age_2bins
+    analysis_type: descriptive_stats
+    value_column: adj_amh
+    index_column: age_group_2bins
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      adj_amh:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_afc_by_age
+    analysis_type: descriptive_stats
+    value_column: adj_amh:afc
+    index_column: age_group_hfea
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      adj_amh:afc:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+  
+  - table_name: descriptive_amh_afc_by_bmi
+    analysis_type: descriptive_stats
+    value_column: adj_amh:afc
+    index_column: bmi_group_2bins
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      adj_amh:afc:
+        min: 0
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+
+  - table_name: descriptive_amh_afc_by_bmi_hfea
+    analysis_type: descriptive_stats
+    value_column: adj_amh:afc
+    index_column: bmi_group_hfea
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      adj_amh:afc:
+        min: 0
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+
+  - table_name: descriptive_amh_afc_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: adj_amh:afc
+    index_column: Ethnicity HFEA
+    column_name_format: "{stat_val}"
+    transpose: false
+    save_raw_data: true
+    filters:
+      adj_amh:afc:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_amh_afc_by_age_2bins
+    analysis_type: descriptive_stats
+    value_column: adj_amh:afc
+    index_column: age_group_2bins
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      adj_amh:afc:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+
+  - table_name: descriptive_amh_afc_by_ethnicity_age
+    analysis_type: descriptive_stats
+    value_column: adj_amh:afc
+    index_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      adj_amh:afc:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_amh_afc_by_ethnicity_age_2bins
+    analysis_type: descriptive_stats
+    value_column: adj_amh:afc
+    index_column: age_group_2bins
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      adj_amh:afc:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_amh_afc_by_anovulation
+    analysis_type: descriptive_stats
+    value_column: adj_amh:afc
+    index_column: anovulation
+    column_name_format: "{stat_val}"
+    transpose: false
+    filters:
+      adj_amh:afc:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      alpha: 0.05
+
+  - table_name: categorical_infertility_by_ethnicity
+    analysis_type: categorical_stats
+    value_column: Inf Diagnosis New
+    grouping_column: Ethnicity HFEA
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"                                          
+    sort_columns_col_values: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_anovulation_by_age
+    analysis_type: rate_stats
+    outcome_column: anovulation
+    outcome_label: Anovulation
+    group_by_column: age_group_hfea
+    filters:
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: descriptive_anovulation_by_bmi_hfea
+    analysis_type: rate_stats
+    outcome_column: anovulation
+    outcome_label: Anovulation
+    group_by_column: bmi_group_hfea
+    filters:
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: descriptive_anovulation_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: anovulation
+    outcome_label: Anovulation
+    group_by_column: Ethnicity HFEA
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+pcom_tables:
+  - table_name: pcom_prevalence_2003_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: pcom_2003_bin
+    outcome_label: PCOM
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      pcom_2003_bin:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2023_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_bin
+    outcome_label: PCOM
+    group_by_column: Ethnicity HFEA
+    filters:
+      pcom_2023_bin:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2003_by_age_ethnicity
+    analysis_type: rate_stats
+    outcome_column: pcom_2003_bin
+    outcome_label: PCOM
+    group_by_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    filters:
+      pcom_2003_bin:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2023_by_age_ethnicity
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_bin
+    outcome_label: PCOM
+    group_by_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    filters:
+      pcom_2023_bin:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2003_by_age2bins_ethnicity
+    analysis_type: rate_stats
+    outcome_column: pcom_2003_bin
+    outcome_label: PCOM
+    group_by_column: age_group_2bins
+    columns_column: Ethnicity HFEA
+    filters:
+      pcom_2003_bin:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2023_by_age2bins_ethnicity
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_bin
+    outcome_label: PCOM
+    group_by_column: age_group_2bins
+    columns_column: Ethnicity HFEA
+    filters:
+      pcom_2023_bin:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2003_by_bmi_ethnicity
+    analysis_type: rate_stats
+    outcome_column: pcom_2003_bin
+    outcome_label: PCOM
+    group_by_column: bmi_group_2bins
+    columns_column: Ethnicity HFEA
+    filters:
+      pcom_2003_bin:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: pcom_prevalence_2023_by_bmi_ethnicity
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_bin
+    outcome_label: PCOM
+    group_by_column: bmi_group_2bins
+    columns_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      pcom_2023_bin:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2023_by_bmi_anovulation
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_bin
+    outcome_label: PCOM
+    group_by_column: anovulation
+    columns_column: bmi_group_hfea
+    save_raw_data: true
+    filters:
+      pcom_2023_bin:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: ovary_distribution_2003_by_ethnicity
+    analysis_type: categorical_stats
+    value_column: pcom_2003
+    grouping_column: Ethnicity HFEA
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"                                          
+    sort_columns_col_values: true
+    filters:
+      pcom_2003:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: ovary_distribution_2023_by_ethnicity
+    analysis_type: categorical_stats
+    value_column: pcom_2023
+    grouping_column: Ethnicity HFEA
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"                                          
+    sort_columns_col_values: true
+    filters:
+      pcom_2023:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2003_by_age
+    analysis_type: rate_stats
+    outcome_column: pcom_2003_bin
+    outcome_label: PCOM
+    group_by_column: age_group_hfea
+    filters:
+      pcom_2003_bin:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2003_2_by_age
+    analysis_type: rate_stats
+    outcome_column: pcom_2003_2
+    outcome_label: PCOM
+    group_by_column: age_group_hfea
+    filters:
+      pcom_2003_2:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2023_by_age
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_bin
+    outcome_label: PCOM
+    group_by_column: age_group_hfea
+    filters:
+      pcom_2023_bin:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2023_2_by_age
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_2
+    outcome_label: PCOM
+    group_by_column: age_group_hfea
+    filters:
+      pcom_2023_2:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2003_by_bmi
+    analysis_type: rate_stats
+    outcome_column: pcom_2003_bin
+    outcome_label: PCOM
+    group_by_column: bmi_group_2bins
+    filters:
+      pcom_2003_bin:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2023_by_bmi
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_bin
+    outcome_label: PCOM
+    group_by_column: bmi_group_2bins
+    filters:
+      pcom_2023_bin:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2003_by_bmi_hfea
+    analysis_type: rate_stats
+    outcome_column: pcom_2003_bin
+    outcome_label: PCOM
+    group_by_column: bmi_group_hfea
+    filters:
+      pcom_2003_bin:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2003_2_by_bmi_hfea
+    analysis_type: rate_stats
+    outcome_column: pcom_2003_2
+    outcome_label: PCOM
+    group_by_column: bmi_group_hfea
+    filters:
+      pcom_2003_2:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2023_by_bmi_hfea
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_bin
+    outcome_label: PCOM
+    group_by_column: bmi_group_hfea
+    filters:
+      pcom_2023_bin:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2023_2_by_bmi_hfea
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_2
+    outcome_label: PCOM
+    group_by_column: bmi_group_hfea
+    filters:
+      pcom_2023_2:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2003_by_age_2bins
+    analysis_type: rate_stats
+    outcome_column: pcom_2003_bin
+    outcome_label: PCOM
+    group_by_column: age_group_2bins
+    filters:
+      pcom_2003_bin:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2023_by_age_2bins
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_bin
+    outcome_label: PCOM
+    group_by_column: age_group_2bins
+    filters:
+      pcom_2023_bin:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: ovary_distribution_2003_by_age
+    analysis_type: categorical_stats
+    value_column: pcom_2003
+    grouping_column: age_group_hfea
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    sort_columns_col_values: true
+    filters:
+      pcom_2003:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+  
+  - table_name: ovary_distribution_2003_by_age_2bins
+    analysis_type: categorical_stats
+    value_column: pcom_2003
+    grouping_column: age_group_2bins
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    sort_columns_col_values: true
+    filters:
+      pcom_2003:
+        notna: true
+        Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+      compared_groups: ['18-34.9', '35-55']
+
+  - table_name: ovary_distribution_2023_by_age
+    analysis_type: categorical_stats
+    value_column: pcom_2023
+    grouping_column: age_group_hfea
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    sort_columns_col_values: true
+    filters:
+      pcom_2023:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+  
+  - table_name: ovary_distribution_2023_by_age_2bins
+    analysis_type: categorical_stats
+    value_column: pcom_2023
+    grouping_column: age_group_2bins
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    sort_columns_col_values: true
+    filters:
+      pcom_2023:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+      compared_groups: ['18-34.9', '35-55']
+
+  - table_name: ovary_distribution_2003_by_bmi
+    analysis_type: categorical_stats
+    value_column: pcom_2003
+    grouping_column: bmi_group_2bins
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    sort_columns_col_values: true
+    filters:
+      pcom_2003:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+      compared_groups: ['18-24.9', '25+']
+
+  - table_name: ovary_distribution_2023_by_bmi
+    analysis_type: categorical_stats
+    value_column: pcom_2023
+    grouping_column: bmi_group_2bins
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    sort_columns_col_values: true
+    filters:
+      pcom_2023:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+      compared_groups: ['18-24.9', '25+']
+
+  - table_name: ovary_distribution_2003_by_bmi_hfea
+    analysis_type: categorical_stats
+    value_column: pcom_2003
+    grouping_column: bmi_group_hfea
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    sort_columns_col_values: true
+    filters:
+      pcom_2003:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: ovary_distribution_2023_by_bmi_hfea
+    analysis_type: categorical_stats
+    value_column: pcom_2023
+    grouping_column: bmi_group_hfea
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    sort_columns_col_values: true
+    filters:
+      pcom_2023:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: ovary_distribution_2003_by_age_ethnicity
+    analysis_type: categorical_stats
+    value_column: pcom_2003
+    grouping_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{col_val} {stat_val}"
+    sort_columns_col_values: true
+    filters:
+      pcom_2003:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+
+  - table_name: ovary_distribution_2023_by_age_ethnicity
+    analysis_type: categorical_stats
+    value_column: pcom_2023
+    grouping_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    handle_nan_in_value_col_as: 'drop' 
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{col_val} {stat_val}"
+    sort_columns_col_values: true
+    filters:
+      pcom_2023:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+
+  - table_name: pcom_prevalence_amh_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: pcom_by_amh
+    outcome_label: PCOM
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      pcom_by_amh:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_amh_by_age2bins_ethnicity
+    analysis_type: rate_stats
+    outcome_column: pcom_by_amh
+    outcome_label: PCOM
+    group_by_column: age_group_2bins
+    columns_column: Ethnicity HFEA
+    filters:
+      pcom_by_amh:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_amh_by_bmi_ethnicity
+    analysis_type: rate_stats
+    outcome_column: pcom_by_amh
+    outcome_label: PCOM
+    group_by_column: bmi_group_2bins
+    columns_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      pcom_by_amh:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_amh_by_age
+    analysis_type: rate_stats
+    outcome_column: pcom_by_amh
+    outcome_label: PCOM
+    group_by_column: age_group_hfea
+    filters:
+      pcom_by_amh:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_amh_by_bmi
+    analysis_type: rate_stats
+    outcome_column: pcom_by_amh
+    outcome_label: PCOM
+    group_by_column: bmi_group_2bins
+    filters:
+      pcom_by_amh:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_amh_by_bmi_hfea
+    analysis_type: rate_stats
+    outcome_column: pcom_by_amh
+    outcome_label: PCOM
+    group_by_column: bmi_group_hfea
+    filters:
+      pcom_by_amh:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+      Age at Egg Collection:
+        max: 35
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_amh_by_bmi_anovulation
+    analysis_type: rate_stats
+    outcome_column: pcom_by_amh
+    outcome_label: PCOM
+    group_by_column: anovulation
+    columns_column: bmi_group_hfea
+    save_raw_data: true
+    filters:
+      pcom_by_amh:
+        notna: true
+      BMI:
+        min: 18
+        max: 50
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_amh_by_age_2bins
+    analysis_type: rate_stats
+    outcome_column: pcom_by_amh
+    outcome_label: PCOM
+    group_by_column: age_group_2bins
+    filters:
+      pcom_by_amh:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+  - table_name: pcom_prevalence_2003_by_anovulation
+    analysis_type: rate_stats
+    outcome_column: pcom_2003_bin
+    outcome_label: PCOM
+    group_by_column: anovulation
+    filters:
+      pcom_2003_bin:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+  
+  - table_name: pcom_prevalence_2023_by_anovulation
+    analysis_type: rate_stats
+    outcome_column: pcom_2023_bin
+    outcome_label: PCOM
+    group_by_column: anovulation
+    filters:
+      pcom_2023_bin:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+  
+  - table_name: pcom_prevalence_amh_by_anovulation
+    analysis_type: rate_stats
+    outcome_column: pcom_by_amh
+    outcome_label: PCOM
+    group_by_column: anovulation
+    filters:
+      pcom_by_amh:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      alpha: 0.05
+
+
+intermediate_outcomes_tables:
+  - table_name: descriptive_foi_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: foi
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      foi:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+      
+  - table_name: descriptive_fort_1622_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: fort_1622
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      fort_1622:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_fort1318_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: fort_1318
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      fort_1318:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_fort_1622_by_ethnicity_age
+    analysis_type: descriptive_stats
+    value_column: fort_1622
+    index_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      fort_1622:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+
+  - table_name: descriptive_fort1318_by_ethnicity_age
+    analysis_type: descriptive_stats
+    value_column: fort_1318
+    index_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      fort_1318:
+        notna: true
+      Age at Egg Collection:
+        min: 18
+        max: 55
+
+  - table_name: descriptive_eggs_collected_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: No. Eggs Collected
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      No. Eggs Collected:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_eggs_collected_by_age
+    analysis_type: descriptive_stats
+    value_column: No. Eggs Collected
+    index_column: age_group_hfea
+    column_name_format: "{stat_val}"
+    filters:
+      No. Eggs Collected:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+  
+  - table_name: descriptive_eggs_collected_by_bmi
+    analysis_type: descriptive_stats
+    value_column: No. Eggs Collected
+    index_column: bmi_group_2bins
+    column_name_format: "{stat_val}"
+    filters:
+      No. Eggs Collected:
+        min: 0
+      BMI:
+        min: 18
+        max: 50
+  
+  - table_name: descriptive_eggs_collected_by_responder
+    analysis_type: descriptive_stats
+    value_column: No. Eggs Collected
+    index_column: Predicted_Responder
+    column_name_format: "{stat_val}"
+    filters:
+      Predicted_Responder:
+        notna: true
+      No. Eggs Collected:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: Normal
+      compared_groups: ['Poor', 'Normal', 'High']
+      alpha: 0.05
+
+  - table_name: descriptive_eggs_collected_by_afc_responder
+    analysis_type: descriptive_stats
+    value_column: No. Eggs Collected
+    index_column: AFC_Responder
+    column_name_format: "{stat_val}"
+    filters:
+      AFC_Responder:
+        notna: true
+      No. Eggs Collected:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: Normal
+      compared_groups: ['Poor', 'Normal', 'High']
+      alpha: 0.05
+
+  - table_name: descriptive_eggs_collected_by_amh_responder
+    analysis_type: descriptive_stats
+    value_column: No. Eggs Collected
+    index_column: AMH_Responder
+    column_name_format: "{stat_val}"
+    filters:
+      AMH_Responder:
+        notna: true
+      No. Eggs Collected:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: Normal
+      compared_groups: ['Poor', 'Normal', 'High']
+      alpha: 0.05
+
+  - table_name: descriptive_eggs_collected_by_responder_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: No. Eggs Collected
+    index_column: Predicted_Responder
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    filters:
+      Predicted_Responder:
+        notna: true
+      No. Eggs Collected:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_eggs_collected_by_afc_responder_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: No. Eggs Collected
+    index_column: AFC_Responder
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    filters:
+      AFC_Responder:
+        notna: true
+      No. Eggs Collected:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_eggs_collected_by_amh_responder_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: No. Eggs Collected
+    index_column: AMH_Responder
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    filters:
+      AMH_Responder:
+        notna: true
+      No. Eggs Collected:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_eggs_collected_by_stimulation_type_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: No. Eggs Collected
+    index_column: Stimulation Type
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    filters:
+      No. Eggs Collected:
+        min: 0
+      Stimulation Type:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_mature_eggs_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: No. Mature Eggs
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      No. Mature Eggs:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_mature_eggs_by_ethnicity_HCG
+    analysis_type: descriptive_stats
+    value_column: No. Mature Eggs
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      No. Mature Eggs:
+        min: 0
+      trigger_map:
+        eq: HCG
+
+  - table_name: descriptive_mature_eggs_by_ethnicity_GNRH
+    analysis_type: descriptive_stats
+    value_column: No. Mature Eggs
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      No. Mature Eggs:
+        min: 0
+      trigger_map:
+        eq: GNRH
+  
+  - table_name: descriptive_mature_eggs_by_age
+    analysis_type: descriptive_stats
+    value_column: No. Mature Eggs
+    index_column: age_group_hfea
+    column_name_format: "{stat_val}"
+    filters:
+      No. Mature Eggs:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+  
+  - table_name: descriptive_mature_eggs_by_bmi
+    analysis_type: descriptive_stats
+    value_column: No. Mature Eggs
+    index_column: bmi_group_2bins
+    column_name_format: "{stat_val}"
+    filters:
+      No. Mature Eggs:
+        min: 0
+      BMI:
+        min: 18
+        max: 50
+  
+  - table_name: descriptive_2pn_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: No. 2PNs
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      No. 2PNs:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_2pn_by_ethnicity_ICSI
+    analysis_type: descriptive_stats
+    value_column: No. 2PNs
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      No. 2PNs:
+        min: 0
+      treatment_mapping:
+        eq: ICSI
+
+  - table_name: descriptive_2pn_by_ethnicity_IVF
+    analysis_type: descriptive_stats
+    value_column: No. 2PNs
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      No. 2PNs:
+        min: 0
+      treatment_mapping:
+        eq: IVF
+  
+  - table_name: descriptive_2pn_by_age
+    analysis_type: descriptive_stats
+    value_column: No. 2PNs
+    index_column: age_group_hfea
+    column_name_format: "{stat_val}"
+    filters:
+      No. 2PNs:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+  
+  - table_name: descriptive_2pn_by_bmi
+    analysis_type: descriptive_stats
+    value_column: No. 2PNs
+    index_column: bmi_group_2bins
+    column_name_format: "{stat_val}"
+    filters:
+      No. 2PNs:
+        min: 0
+      BMI:
+        min: 18
+        max: 50
+  
+  - table_name: descriptive_suitable_blastocysts_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: No. Suitable Blastocysts
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      No. Suitable Blastocysts:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_suitable_blastocysts_by_age
+    analysis_type: descriptive_stats
+    value_column: No. Suitable Blastocysts
+    index_column: age_group_hfea
+    column_name_format: "{stat_val}"
+    filters:
+      No. Suitable Blastocysts:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+  
+  - table_name: descriptive_suitable_blastocysts_by_bmi
+    analysis_type: descriptive_stats
+    value_column: No. Suitable Blastocysts
+    index_column: bmi_group_2bins
+    column_name_format: "{stat_val}"
+    filters:
+      No. Suitable Blastocysts:
+        min: 0
+      BMI:
+        min: 18
+        max: 50
+
+  - table_name: descriptive_embryos_transferred_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: No. Embryos Transferred
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      No. Embryos Transferred:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_embryos_transferred_by_age
+    analysis_type: descriptive_stats
+    value_column: No. Embryos Transferred
+    index_column: age_group_hfea
+    column_name_format: "{stat_val}"
+    filters:
+      No. Embryos Transferred:
+        min: 0
+      Age at Egg Collection:
+        min: 18
+        max: 55
+  
+  - table_name: descriptive_embryos_transferred_by_bmi
+    analysis_type: descriptive_stats
+    value_column: No. Embryos Transferred
+    index_column: bmi_group_2bins
+    column_name_format: "{stat_val}"
+    filters:
+      No. Embryos Transferred:
+        min: 0
+      BMI:
+        min: 18
+        max: 50
+  
+  - table_name: descriptive_best_transferred_embryo_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: best_transfer_neqsi
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      best_transfer_neqsi:
+        notna: true
+        min: 2 # min valid neqsi. We used 1 for cleavage state.
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_avg_embryo_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: avg_neqsi_score
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      avg_neqsi_score:
+        notna: true
+        min: 2 # min valid neqsi. We used 1 for cleavage state.
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_avg_embryo_by_ethnicity_age
+    analysis_type: descriptive_stats
+    value_column: avg_neqsi_score
+    index_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      avg_neqsi_score:
+        notna: true
+        min: 2 # min valid neqsi. We used 1 for cleavage state.
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_avg_embryo_by_ethnicity_ivf
+    analysis_type: descriptive_stats
+    value_column: avg_neqsi_score
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      avg_neqsi_score:
+        notna: true
+        min: 2 # min valid neqsi. We used 1 for cleavage state.
+      treatment_mapping:
+        eq: IVF
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_avg_embryo_by_ethnicity_icsi
+    analysis_type: descriptive_stats
+    value_column: avg_neqsi_score
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      avg_neqsi_score:
+        notna: true
+        min: 2 # min valid neqsi. We used 1 for cleavage state.
+      treatment_mapping:
+        eq: ICSI
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_avg_embryo_by_ethnicity_age_ivf
+    analysis_type: descriptive_stats
+    value_column: avg_neqsi_score
+    index_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      avg_neqsi_score:
+        notna: true
+        min: 2 # min valid neqsi. We used 1 for cleavage state.
+      treatment_mapping:
+        eq: IVF
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: descriptive_avg_embryo_by_ethnicity_age_icsi
+    analysis_type: descriptive_stats
+    value_column: avg_neqsi_score
+    index_column: age_group_hfea
+    columns_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      avg_neqsi_score:
+        notna: true
+        min: 2 # min valid neqsi. We used 1 for cleavage state.
+      treatment_mapping:
+        eq: ICSI
+      Age at Egg Collection:
+        min: 18
+        max: 55
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_best_transferred_expansion_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: best_transfer_expansion
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      best_transfer_expansion:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: descriptive_best_transferred_icm_by_ethnicity
+    analysis_type: categorical_stats
+    value_column: best_transfer_icm
+    grouping_column: Ethnicity HFEA
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    filters:
+      best_transfer_icm:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05  
+  
+  
+  - table_name: descriptive_best_transferred_te_by_ethnicity
+    analysis_type: categorical_stats
+    value_column: best_transfer_te
+    grouping_column: Ethnicity HFEA
+    stat_name_format_percent: "{category}_%"
+    stat_name_format_n: "{category}_N"
+    column_name_format: "{stat_val}"
+    filters:
+      best_transfer_te:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05  
+
+  - table_name: decriptive_implant_rate_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: implant_rate
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    calculate_ci: true
+    confidence_level: 0.95
+    filters:
+      implant_rate:
+        notna: true
+        min: 0
+        max: 1
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: decriptive_maturation_rate_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: mat_rate
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    calculate_ci: true
+    confidence_level: 0.95
+    filters:
+      mat_rate:
+        min: 0
+        max: 1
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: decriptive_maturation_rate_by_ethnicity_trigger
+    analysis_type: descriptive_stats
+    value_column: mat_rate
+    index_column: Ethnicity HFEA
+    columns_column: trigger_map
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      mat_rate:
+        min: 0
+        max: 1
+
+  - table_name: decriptive_maturation_rate_by_ethnicity_protocol
+    analysis_type: descriptive_stats
+    value_column: mat_rate
+    index_column: Ethnicity HFEA
+    columns_column: protocol_map
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    filters:
+      mat_rate:
+        min: 0
+        max: 1
+
+  - table_name: decriptive_blastocyst_rate_by_ethnicity
+    analysis_type: descriptive_stats
+    value_column: blast_rate
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    calculate_ci: true
+    confidence_level: 0.95
+    filters:
+      blast_rate:
+        min: 0
+        max: 1
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: decriptive_fertilisation_rate_by_ethnicity_icsi
+    analysis_type: descriptive_stats
+    value_column: fert_rate_icsi
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    calculate_ci: true
+    confidence_level: 0.95
+    filters:
+      fert_rate_icsi:
+        min: 0
+        max: 1
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: decriptive_fertilisation_rate_by_ethnicity_ivf
+    analysis_type: descriptive_stats
+    value_column: fert_rate_ivf
+    index_column: Ethnicity HFEA
+    column_name_format: "{col_val} {stat_val}"
+    transpose: false
+    calculate_ci: true
+    confidence_level: 0.95
+    filters:
+      fert_rate_ivf:
+        min: 0
+        max: 1
+    statistical_tests:
+      enabled: true
+      test_type: kruskal_wallis
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+pregnancy_outcomes_tables:
+  - table_name: live_birth_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: live_birth
+    outcome_label: Live Birth
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      live_birth:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: live_birth_by_ethnicity_neqsi
+    analysis_type: rate_stats
+    outcome_column: live_birth
+    outcome_label: Live Birth
+    columns_column: best_transfer_neqsi
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      live_birth:
+        min: 0
+      best_transfer_neqsi:
+        notna: true
+        min: 2
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: miscarriage_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: miscarriage
+    outcome_label: Miscarriage
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      miscarriage:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: biochem_preg_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: biochem_preg
+    outcome_label: Biochem Preg
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      biochem_preg:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+  
+  - table_name: clinical_preg_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: clinical_preg
+    outcome_label: Clinical Preg
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      clinical_preg:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: abortion_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: abortion
+    outcome_label: Abortion
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      abortion:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: ectopic_molar_preg_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: ectopic_molar_preg
+    outcome_label: Ectopic/Molar Preg
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      ectopic_molar_preg:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: stillbirth_neonatal_death_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: stillbirth_neonatal_death
+    outcome_label: Stillbirth/Neonatal Death
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      stillbirth_neonatal_death:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: nonmiscarriage_failure_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: nonmiscarriage_failure
+    outcome_label: Non-Miscarriage Failure
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      nonmiscarriage_failure:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: all_failure_by_ethnicity
+    analysis_type: rate_stats
+    outcome_column: all_failure
+    outcome_label: All Failure Outcomes
+    group_by_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      all_failure:
+        min: 0
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
+
+  - table_name: live_birth_by_ethnicity_year_of_treatment
+    analysis_type: rate_stats
+    outcome_column: live_birth
+    outcome_label: Live Birth
+    group_by_column: Year of Treatment
+    columns_column: Ethnicity HFEA
+    save_raw_data: true
+    filters:
+      live_birth:
+        min: 0
+      Year of Treatment:
+        notna: true
+    statistical_tests:
+      enabled: true
+      test_type: chi_squared
+      reference_group: White
+      compared_groups: ['Black', 'East/Other Asian', 'South Asian', 'White']
+      alpha: 0.05
