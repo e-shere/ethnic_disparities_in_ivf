@@ -12,8 +12,6 @@ This study investigates whether ethnic background is independently associated wi
 ├── HFEA/                          # National registry analysis (R)
 │
 ├── Multicentre Analysis/          # Multicentre cohort analysis (Python)
-│   ├── fresh.py / frozen.py       # Fresh and frozen cycle descriptive tables
-│   └── ethnicity_models/          # MICE imputation + regression pipelines
 │
 └── DRNet/                         # DRNet model implementation (Python)
 ```
