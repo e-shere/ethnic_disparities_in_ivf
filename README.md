@@ -1,6 +1,6 @@
 # Ethnic Disparities in IVF
 
-Code repository for the paper **"Ethnic disparities in the success of in vitro fertilisation (IVF) treatment in the United Kingdom"**.
+Code repository for the paper **"Ethnic disparities in the success of in vitro fertilisation treatment in the United Kingdom: a multicentre cohort study"**.
 
 ## Overview
 
