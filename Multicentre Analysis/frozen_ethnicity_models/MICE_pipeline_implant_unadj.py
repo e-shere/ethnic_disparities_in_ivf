@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-MICE Pipeline - Ordinal Logistic Regression (Unadjusted) for Frozen Cycles
-Analyzes ethnicity effects on implantation category without adjustment covariates.
+Frozen cycles: ethnicity and implantation category, unadjusted ordinal logistic
+regression on MICE-imputed data.
 
-Outcome: implant_cat (ordinal: no implant=0, partial implant=1, full implant=2)
-Predictor: Ethnicity HFEA only (reference: White)
+Outcome: implant_cat (0 = no implantation, 1 = partial, 2 = full).
+Ethnicity is the only predictor (reference: White); the cohort follows
+INCLUDE_PARTNER_ETHNICITY as in the adjusted model.
+Run via run_all_pipelines.sh.
 """
 
 import pandas as pd
 import numpy as np
 from sklearn.experimental import enable_iterative_imputer  # noqa: F401
-from sklearn.impute import IterativeImputer
-from sklearn.ensemble import RandomForestRegressor
 from statsmodels.miscmodels.ordinal_model import OrderedModel
 from statsmodels.stats.multitest import multipletests
 import warnings
@@ -21,45 +21,57 @@ from datetime import datetime
 
 warnings.filterwarnings('ignore')
 
+# shared MICE and pooling helpers (analysis/mice_common.py)
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from mice_common import (  # noqa: E402
+    perform_mice,
+    prepare_data_for_mice,
+    marginal_differences,
+    attach_marginal_differences,
+)
+
 # ========== Configuration ==========
 N_IMPUTATIONS = 5
-DATA_FILE = 'data/Frozen_AllClinics_27012026.pkl'
-OUTPUT_DIR = 'analysis/Results_Unadjusted_Frozen_{}'.format(datetime.now().strftime("%d%m%Y"))
+# set by run_all_pipelines.sh
+DATA_FILE = os.environ['FROZEN_DATA_PATH']
 
-# Ethnicities to keep for analysis
+# 1 = restrict to couples whose partner ethnicity is one of the four groups and,
+# in adjusted models, add it as a covariate
+INCLUDE_PARTNER_ETHNICITY = os.environ['INCLUDE_PARTNER_ETHNICITY'].strip().lower() in ('1', 'true', 'yes')
+print(f"Loading data from: {DATA_FILE}")
+print(f"Include partner ethnicity: {INCLUDE_PARTNER_ETHNICITY}")
+OUTPUT_DIR = 'analysis/Results_Unadjusted_Frozen_{}_{}'.format(
+    datetime.now().strftime("%d%m%Y"),
+    'partner' if INCLUDE_PARTNER_ETHNICITY else 'nopartner'
+)
+
 ETHNICITIES_TO_KEEP = ["White", "Black", "South Asian", "East/Other Asian"]
 
-# Input variables (unadjusted - ethnicity only)
 INPUT_VARS = [
     'ethnicity_hfea',
 ]
 
-# Outcome variable
 OUTCOME_VAR = 'implant_cat'
-
-# Reference groups for categorical variables
-REFERENCE_GROUPS = {
-    'ethnicity_hfea': 'White',
-}
-
 
 # ========== Helper Functions ==========
 
 def load_and_filter_data(data_file):
-    """Load frozen data and filter for analysis"""
+    """Load frozen cycles, restrict to the analysis cohort and derive implant_cat."""
     print(f"Loading data from {data_file}...")
     df = pd.read_pickle(data_file)
 
-    # Filter for specific ethnicities and valid age
     df_filtered = df[
         (df['ethnicity_hfea'].isin(ETHNICITIES_TO_KEEP)) &
         (df['age'] >= 18)
     ].copy()
 
-    # General cleaning: Replace -1 with NaN (handles missing outcomes and missing codes in predictors)
+    if INCLUDE_PARTNER_ETHNICITY:
+        df_filtered = df_filtered[df_filtered['partner_ethnicity_hfea'].isin(ETHNICITIES_TO_KEEP)].copy()
+
+    # -1 is the missing code in outcomes and coded predictors
     df_filtered = df_filtered.replace(-1, np.nan)
 
-    # Create implant_cat from implant_rate
     def categorize_implant(row):
         if pd.isnull(row['implant_rate']):
             return np.nan
@@ -82,52 +94,11 @@ def load_and_filter_data(data_file):
     return df_filtered
 
 
-def prepare_data_for_mice(df, input_vars, outcome_var):
-    """Prepare data for MICE imputation with dummy encoding"""
-    df_subset = df[input_vars + [outcome_var]].copy()
-
-    for cat_var, ref_group in REFERENCE_GROUPS.items():
-        if cat_var in df_subset.columns:
-            dummies = pd.get_dummies(df_subset[cat_var], prefix=cat_var)
-            ref_col = f'{cat_var}_{ref_group}'
-            if ref_col in dummies.columns:
-                dummies = dummies.drop(ref_col, axis=1)
-            df_subset = pd.concat([df_subset.drop(cat_var, axis=1), dummies], axis=1)
-            print(f'Reference group for {cat_var}: {ref_group}')
-
-    for col in df_subset.columns:
-        if col != outcome_var and df_subset[col].dtype == 'object':
-            df_subset[col] = pd.to_numeric(df_subset[col], errors='coerce')
-
-    df_subset = df_subset.dropna(subset=[outcome_var])
-    return df_subset
-
-
-def perform_mice(df_prepared, outcome_var, n_imputations=5):
-    """Perform MICE imputation on predictors only, preserving outcome"""
-    mice = IterativeImputer(
-        estimator=RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1),
-        max_iter=10,
-        random_state=42,
-        skip_complete=True
-    )
-
-    X = df_prepared.drop(columns=[outcome_var])
-    y = df_prepared[outcome_var]
-
-    imputed_datasets = []
-    for i in range(n_imputations):
-        np.random.seed(42 + i)
-        mice.random_state = 42 + i
-        imputed_X = mice.fit_transform(X)
-        imputed_df = pd.DataFrame(imputed_X, columns=X.columns, index=X.index)
-        imputed_df[outcome_var] = y.values
-        imputed_datasets.append(imputed_df)
-    return imputed_datasets
-
-
 def ordinal_logistic_regression(df_imputed, outcome_var):
-    """Run ordinal logistic regression on imputed dataset"""
+    """Fit a proportional-odds logit model to one imputed dataset.
+
+    No constant: the thresholds act as intercepts.
+    """
     X_vars = [col for col in df_imputed.columns if col != outcome_var]
     X = df_imputed[X_vars]
     y = df_imputed[outcome_var].round().astype(int)
@@ -138,7 +109,7 @@ def ordinal_logistic_regression(df_imputed, outcome_var):
 
 
 def combine_mi_results(results_list):
-    """Combine results from multiple imputations using Rubin's rules"""
+    """Pool fits across imputations with Rubin's rules and Holm-adjust the p-values."""
 
     def format_p(p):
         return "<0.0001" if p < 0.0001 else f"{p:.4f}"
@@ -150,25 +121,23 @@ def combine_mi_results(results_list):
     coefs_df = pd.DataFrame(coefs)
     ses_df = pd.DataFrame(ses)
 
-    # Rubin's Rules
     Q_bar = coefs_df.mean()
     U_bar = (ses_df ** 2).mean()
     B = coefs_df.var(ddof=1)
     T_var = U_bar + (1 + 1/n_imputations) * B
     SE = np.sqrt(T_var)
 
-    # Degrees of freedom
+    # Rubin (1987) df; B = 0 gives infinite df, stored as 1e6
     df_num = (1 + 1/n_imputations) * B
     df_denom = U_bar
     with np.errstate(divide='ignore', invalid='ignore'):
         df_values = (n_imputations - 1) * ((1 + df_denom / df_num) ** 2)
     df_values = df_values.replace([np.inf, -np.inf], np.nan).fillna(1e6)
 
-    # t-statistic and p-values
     t_stats = Q_bar / SE
     p_values = 2 * (1 - t.cdf(np.abs(t_stats), df_values))
 
-    # Holm-Bonferroni correction (excluding threshold parameters)
+    # Holm over all coefficients except the thresholds (named like '0/1')
     p_values = pd.Series(p_values, index=Q_bar.index)
     threshold_params = [col for col in p_values.index if '/' in col]
     p_values_no_thresholds = p_values.drop(threshold_params, errors='ignore')
@@ -182,17 +151,15 @@ def combine_mi_results(results_list):
     else:
         p_values_corrected = p_values
 
-    # Confidence intervals
     t_critical = t.ppf(0.975, df_values)
     ci_lower = Q_bar - t_critical * SE
     ci_upper = Q_bar + t_critical * SE
 
-    # Odds ratios
     odds_ratio = np.exp(Q_bar)
     odds_ratio_ci_lower = np.exp(ci_lower)
     odds_ratio_ci_upper = np.exp(ci_upper)
 
-    # Significance stars
+    # stars use the Holm-corrected p-values
     significance = []
     for idx in Q_bar.index:
         p = p_values_corrected.get(idx, 1.0)
@@ -231,11 +198,9 @@ def combine_mi_results(results_list):
 # ========== Main Pipeline ==========
 
 def main():
-    # Create output directory
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     print(f"Output directory: {OUTPUT_DIR}")
 
-    # Load and filter data
     df_filtered = load_and_filter_data(DATA_FILE)
 
     print(f'\n{"="*100}')
@@ -246,20 +211,28 @@ def main():
     print(f'MODEL: no_interactions (unadjusted) for {OUTCOME_VAR}')
     print(f'{"-"*80}')
 
-    # Prepare data
     df_prepared = prepare_data_for_mice(df_filtered, INPUT_VARS, OUTCOME_VAR)
     print(f'Prepared data shape: {df_prepared.shape}')
 
-    # Perform MICE imputation
-    imputed_datasets = perform_mice(df_prepared, OUTCOME_VAR, n_imputations=N_IMPUTATIONS)
+    imputed_datasets = perform_mice(df_prepared, n_imputations=N_IMPUTATIONS,
+                                    diagnostics_dir=OUTPUT_DIR,
+                                    diagnostics_prefix=OUTCOME_VAR)
     print(f'MICE completed: {len(imputed_datasets)} datasets')
 
-    # Run ordinal logistic regression on each imputed dataset
     results_list = []
+    contrast_list = []
     for i, imputed_df in enumerate(imputed_datasets):
         try:
             results = ordinal_logistic_regression(imputed_df, OUTCOME_VAR)
             results_list.append(results)
+            try:
+                contrast_list.append(marginal_differences(
+                    results,
+                    imputed_df[[c for c in imputed_df.columns if c != OUTCOME_VAR]],
+                    'ethnicity_hfea',
+                    summary=lambda p: p[:, 2]))   # P(full implant)
+            except Exception as e:
+                print(f'  Imputation {i+1}: marginal difference failed - {str(e)}')
             print(f'  Imputation {i+1}: Success')
         except Exception as e:
             print(f'  Imputation {i+1}: Failed - {str(e)}')
@@ -268,11 +241,10 @@ def main():
         print('No successful regressions.')
         return
 
-    # Combine results
-    combined_results = combine_mi_results(results_list)
+    combined_results = attach_marginal_differences(
+        combine_mi_results(results_list), contrast_list)
     print(combined_results.round(4))
 
-    # Export results
     csv_name = os.path.join(OUTPUT_DIR, f'LR_results_no_interactions_{OUTCOME_VAR}.csv')
     combined_results.to_csv(csv_name, index=True)
     print(f'Results exported to: {csv_name}')

@@ -1,28 +1,40 @@
 #!/usr/bin/env python
-# coding: utf-8
+"""
+Fresh cycles: Poisson regression of egg and embryo counts (eggs collected, mature eggs,
+2PNs, suitable blastocysts) on ethnicity alone (unadjusted), pooled over MICE imputations.
 
-# # Data Analysis Notebook
-# 
-# This notebook imports the necessary libraries and loads the UK_First_Fresh data with error handling for version compatibility issues.
+Launched by analysis/ethnicity_models/run_all_pipelines.sh, which sets IVF_DATA_PATH,
+INCLUDE_PARTNER_ETHNICITY and OVARIAN_RESERVE_MARKER. Results are written to
+analysis/Results_Unadjusted_Fresh_<DDMMYYYY>_<marker>_<partner|nopartner>/.
+"""
 
-# In[1]:
-
-
-# Import necessary libraries
 import pandas as pd
 import numpy as np
 import os
 from datetime import datetime
 
-OUTPUT_DIR = 'analysis/Results_Unadjusted_Fresh_{}'.format(datetime.now().strftime("%d%m%Y"))
+# If set, keep only couples whose partner is also in one of the four groups and, in
+# the adjusted models, add partner ethnicity as a covariate.
+INCLUDE_PARTNER_ETHNICITY = os.environ['INCLUDE_PARTNER_ETHNICITY'].strip().lower() in ('1', 'true', 'yes')
+print(f"Include partner ethnicity: {INCLUDE_PARTNER_ETHNICITY}")
+
+# 'afc' (final_afc_total) or 'amh' (adj_amh)
+OVARIAN_RESERVE_MARKER = os.environ['OVARIAN_RESERVE_MARKER'].strip().lower()
+if OVARIAN_RESERVE_MARKER not in ('afc', 'amh'):
+    raise ValueError(f"OVARIAN_RESERVE_MARKER must be 'afc' or 'amh', got {OVARIAN_RESERVE_MARKER!r}")
+RESERVE_VAR = 'final_afc_total' if OVARIAN_RESERVE_MARKER == 'afc' else 'adj_amh'
+print(f"Ovarian reserve marker: {OVARIAN_RESERVE_MARKER} ({RESERVE_VAR})")
+
+OUTPUT_DIR = 'analysis/Results_Unadjusted_Fresh_{}_{}_{}'.format(
+    datetime.now().strftime("%d%m%Y"),
+    OVARIAN_RESERVE_MARKER,
+    'partner' if INCLUDE_PARTNER_ETHNICITY else 'nopartner'
+)
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 print("Libraries imported successfully!")
 print(f"Pandas version: {pd.__version__}")
 print(f"NumPy version: {np.__version__}")
-
-
-# In[2]:
 
 
 import sys
@@ -31,30 +43,28 @@ print("Python executable:", sys.executable)
 print("NumPy version:", numpy.__version__)
 
 
-# In[3]:
-
-
-# Read the UK_First_Fresh pickle file with error handling
 import pickle
 import warnings
 
 
-df = pd.read_pickle('/home/eshere/ai4ivf/data/UK_First_Fresh_27012026.pkl')
+DATA_PATH = os.environ['IVF_DATA_PATH']
+print(f"Loading data from: {DATA_PATH}")
+df = pd.read_pickle(DATA_PATH)
 print("Data loaded successfully using pd.read_pickle!")
 
 
-
-# In[4]:
-
-
-# Filter for specific ethnicities and age
+# four ethnic groups, adults only
 ethnicities_to_keep = ["White", "Black", "South Asian", "East/Other Asian"]
 df_filtered = df[
     (df['Ethnicity HFEA'].isin(ethnicities_to_keep)) & 
     (df['Age at Egg Collection'] >= 18)
 ]
 
-# Check the results
+if INCLUDE_PARTNER_ETHNICITY:
+    df_filtered = df_filtered[df_filtered['Partner Ethnicity HFEA'].isin(ethnicities_to_keep)].copy()
+else:
+    df_filtered = df_filtered.copy()
+
 print("Filtered dataset shape:", df_filtered.shape)
 print("\nEthnicity distribution:")
 print(df_filtered['Ethnicity HFEA'].value_counts())
@@ -62,21 +72,18 @@ print("\nAge at Egg Collection summary:")
 print(df_filtered['Age at Egg Collection'].describe())
 
 
-# In[5]:
-
-
-# BMI: filter 18-50
+# implausible values set to missing
 df_filtered.loc[df_filtered['BMI'] < 18, 'BMI'] = np.nan
 df_filtered.loc[df_filtered['BMI'] > 50, 'BMI'] = np.nan
 
-# final_afc_total: filter >0
-df_filtered.loc[df_filtered['final_afc_total'] <= 0, 'final_afc_total'] = np.nan
+# AFC valid at >= 1, AMH at >= 0
+if OVARIAN_RESERVE_MARKER == 'afc':
+    df_filtered.loc[df_filtered['final_afc_total'] < 1, 'final_afc_total'] = np.nan
+else:
+    df_filtered.loc[df_filtered['adj_amh'] < 0, 'adj_amh'] = np.nan
 
-# imd_decile: filter 1 to 10
-#df_filtered.loc[~df_filtered['imd_decile'].isin([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]), 'imd_decile'] = np.nan
 
-
-# os_init_dose: filter 75-450
+# starting gonadotrophin dose, IU
 df_filtered.loc[df_filtered['os_init_dose'] < 75, 'os_init_dose'] = np.nan
 df_filtered.loc[df_filtered['os_init_dose'] > 450, 'os_init_dose'] = np.nan
 
@@ -85,40 +92,28 @@ df_filtered.loc[df_filtered['protocol_map'] == 'NONE', 'protocol_map'] = np.nan
 
 df_filtered.loc[df_filtered['protocol_map'] == 'EXCLUDE', 'protocol_map'] = np.nan
 
-# trigger_map: NONE means missing data
+# trigger_map NONE = not recorded
 df_filtered.loc[df_filtered['trigger_map'] == 'NONE', 'trigger_map'] = np.nan
 
 df_filtered.loc[~df_filtered['Financing Method'].isin(['NHS', 'Private']), 'Financing Method'] = np.nan
 
 
 df_filtered['imd_decile'] = pd.to_numeric(df_filtered['imd_decile'], errors='coerce').apply(lambda x: int(x) if pd.notnull(x) and float(x).is_integer() else np.nan)
-# Check the results
 print("Dataset shape after filtering:", df_filtered.shape)
 print("\nMissing values after filtering:")
 print(df_filtered[['BMI', 'final_afc_total', 'imd_decile', 'os_init_dose', 'protocol_map', 'trigger_map', 'Financing Method', 'Year of Treatment', 'Inf Diagnosis New', 'adj_amh']].isnull().sum())
 
 
-# In[6]:
-
-
-# Set all -1 values to NaN across all columns
+# -1 is the HFEA missing-value code
 df_filtered = df_filtered.replace(-1, np.nan)
 
 
-# In[7]:
-
-
+# years since 2005
 df_filtered['treat_year_adj'] = df_filtered['Year of Treatment'] - 2005;
-
-
-# In[8]:
 
 
 print(df_filtered['single_transfer_embryo_quality'].value_counts())
 print(df_filtered['single_transfer_embryo_quality'].unique())
-
-
-# In[9]:
 
 
 print('Total columns in df_filtered:', len(df_filtered.columns))
@@ -127,21 +122,9 @@ for i, col in enumerate(df_filtered.columns, 1):
     print(f'{i:3d}. {col}')
 
 
-# In[10]:
-
-
-# Define your variables
+# unadjusted: ethnicity only
 input_vars = [
-    'Age at Egg Collection',
-    'BMI',
-    'final_afc_total',
     'Ethnicity HFEA',
-    'Inf Diagnosis New',
-    'imd_decile',
-    'Financing Method',
-    'trigger_map',
-    'protocol_map',
-    'treat_year_adj'
 ]
 
 outcome_vars = [
@@ -152,14 +135,9 @@ outcome_vars = [
 ]
 
 
-# In[11]:
-
-
 import pandas as pd
 import numpy as np
 from sklearn.experimental import enable_iterative_imputer  # noqa: F401
-from sklearn.impute import IterativeImputer
-from sklearn.ensemble import RandomForestRegressor
 import statsmodels.api as sm
 from statsmodels.stats.multitest import multipletests
 import warnings
@@ -167,88 +145,21 @@ from scipy.stats import t
 
 warnings.filterwarnings('ignore')
 
+# shared MICE helpers: analysis/mice_common.py
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from mice_common import (  # noqa: E402
+    perform_mice,
+    prepare_data_for_mice,
+    apply_interactions,
+    check_and_correct_illegal_protocol_trigger_combinations,
+    marginal_differences,
+    attach_marginal_differences,
+)
 
-# ========== 4. Helper Functions ==========
 
-def check_and_correct_illegal_protocol_trigger_combinations(imputed_datasets):
-    """Check and correct illegal protocol_map/trigger_map combinations in imputed datasets (one-hot encoded)."""
-    for idx, imputed_df in enumerate(imputed_datasets):
-        # Check for one-hot encoded columns
-        if 'protocol_map_SHORT' in imputed_df.columns and 'trigger_map_GNRH' in imputed_df.columns:
-            illegal_mask = (imputed_df['protocol_map_SHORT'] == 0) & (imputed_df['trigger_map_GNRH'] == 1)
-            n_illegal = illegal_mask.sum()
-            print(f"Imputation {idx+1}: {n_illegal} samples with protocol_map=LONG and trigger_map=GNRH (one-hot) before correction.")
-            # Correct: set trigger_map_GNRH to 0 where illegal
-            imputed_df.loc[illegal_mask, 'trigger_map_GNRH'] = 0
-            # Optionally, set trigger_map_HCG to 1 if present
-            if 'trigger_map_HCG' in imputed_df.columns:
-                imputed_df.loc[illegal_mask, 'trigger_map_HCG'] = 1
-            n_illegal_after = ((imputed_df['protocol_map_SHORT'] == 0) & (imputed_df['trigger_map_GNRH'] == 1)).sum()
-            print(f"Imputation {idx+1}: {n_illegal_after} samples with protocol_map=LONG and trigger_map=GNRH (one-hot) after correction.")
-        else:
-            print(f"Imputation {idx+1}: Could not find protocol_map_SHORT and trigger_map_GNRH columns for illegal combination check.")
+# Model fitting and pooling
 
-def prepare_data_for_mice(df, input_vars, outcome_var):
-    df_subset = df[input_vars + [outcome_var]].copy()
-    
-    # Define reference groups for categorical variables
-    reference_groups = {
-        'trigger_map': 'HCG',
-        'protocol_map': 'LONG',
-        'Inf Diagnosis New': 'Unexplained',
-        'Ethnicity HFEA': 'White',
-        'Financing Method': 'Private',
-        'BMI_Category': 'Normal',
-    }
-    
-    for cat_var, ref_group in reference_groups.items():
-        if cat_var in df_subset.columns:
-            # Create dummy variables, dropping the specified reference group
-            dummies = pd.get_dummies(df_subset[cat_var], prefix=cat_var)
-            # Remove the reference group column
-            ref_col = f'{cat_var}_{ref_group}'
-            if ref_col in dummies.columns:
-                dummies = dummies.drop(ref_col, axis=1)
-            df_subset = pd.concat([df_subset.drop(cat_var, axis=1), dummies], axis=1)
-            print(f'Reference group for {cat_var}: {ref_group}')
-    
-    for col in df_subset.columns:
-        if df_subset[col].dtype == 'object':
-            df_subset[col] = pd.to_numeric(df_subset[col], errors='coerce')
-    df_subset = df_subset.dropna(subset=[outcome_var])
-    return df_subset
-
-def add_interactions(df, base, others):
-    """
-    Add interaction columns between all dummies of 'base' and all dummies of each variable in 'others'.
-    If 'other' is numeric, interact each base dummy with the numeric column.
-    """
-    base_cols = [col for col in df.columns if col.startswith(base + '_')]
-    for other in others:
-        if other in df.columns and (df[other].dtype in [float, int] or pd.api.types.is_numeric_dtype(df[other])):
-            # Numeric variable: interact each base dummy with the numeric column
-            for b in base_cols:
-                inter_col = f"{b}__X__{other}"
-                df[inter_col] = df[b] * df[other]
-        else:
-            # Categorical: interact all dummies
-            other_cols = [col for col in df.columns if col.startswith(other + '_')]
-            for b in base_cols:
-                for o in other_cols:
-                    inter_col = f"{b}__X__{o}"
-                    df[inter_col] = df[b] * df[o]
-    return df
-
-def perform_mice(df_prepared, n_imputations=5):
-    mice = IterativeImputer(estimator=RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1), max_iter=10, random_state=42, skip_complete=True)
-    imputed_datasets = []
-    for i in range(n_imputations):
-        np.random.seed(42 + i)
-        mice.random_state = 42 + i
-        imputed_data = mice.fit_transform(df_prepared)
-        imputed_df = pd.DataFrame(imputed_data, columns=df_prepared.columns, index=df_prepared.index)
-        imputed_datasets.append(imputed_df)
-    return imputed_datasets
 
 def poisson_regression(df_imputed, outcome_var):
     X_vars = [col for col in df_imputed.columns if col != outcome_var]
@@ -263,17 +174,9 @@ def poisson_regression(df_imputed, outcome_var):
 
 def combine_mi_results(results_list):
     """
-    Combine Poisson regression results from multiple imputations using Rubin's rules.
-    Calculates t-based p-values, applies Bonferroni correction, and formats small p-values.
-
-    Parameters:
-        results_list (list): List of tuples (model_result, dispersion)
-
-    Returns:
-        results_df (pd.DataFrame): Summary table with pooled estimates, SEs, p-values, CIs, rate ratios.
-        avg_dispersion (float): Average dispersion across imputations.
+    Pool Poisson fits across imputations with Rubin's rules (t-based CIs and p-values,
+    Holm correction). Takes (fit, dispersion) tuples; returns (table, mean dispersion).
     """
-
 
     def format_p(p):
         return "<0.0001" if p < 0.0001 else f"{p:.4f}"
@@ -286,26 +189,25 @@ def combine_mi_results(results_list):
     coefs_df = pd.DataFrame(coefs)
     ses_df = pd.DataFrame(ses)
 
-    # Rubin's Rules
+    # Rubin's rules
     Q_bar = coefs_df.mean()
-    U_bar = (ses_df ** 2).mean()               # Correct within-imputation variance
-    B = coefs_df.var(ddof=1)                   # Between-imputation variance
-    T_var = U_bar + (1 + 1/n_imputations) * B  # Total variance
+    U_bar = (ses_df ** 2).mean()
+    B = coefs_df.var(ddof=1)
+    T_var = U_bar + (1 + 1/n_imputations) * B
     SE = np.sqrt(T_var)
 
-    # Degrees of freedom (Rubin's Rules)
+    # Rubin (1987) degrees of freedom
     df_num = (1 + 1/n_imputations) * B
     df_denom = U_bar
     with np.errstate(divide='ignore', invalid='ignore'):
         df_values = (n_imputations - 1) * ((1 + df_denom / df_num) ** 2)
 
-    df_values = df_values.replace([np.inf, -np.inf], np.nan).fillna(1e6)  # fallback to large df
+    df_values = df_values.replace([np.inf, -np.inf], np.nan).fillna(1e6)  # B = 0: normal reference
 
-    # t-statistic and p-values
     t_stats = Q_bar / SE
     p_values = 2 * (1 - t.cdf(np.abs(t_stats), df_values))
 
-    # Bonferroni correction (excluding intercept)
+    # Holm correction, excluding the intercept
     p_values = pd.Series(p_values, index=Q_bar.index)
     p_values_no_intercept = p_values[p_values.index != 'const']
 
@@ -316,17 +218,16 @@ def combine_mi_results(results_list):
     else:
         p_values_corrected = p_values
 
-    # Confidence intervals using t-quantiles (consistent with p-value calculation)
-    t_critical = t.ppf(0.975, df_values)  # 97.5th percentile for 95% CI
+    # 95% CI on the same t reference as the p-values
+    t_critical = t.ppf(0.975, df_values)
     ci_lower = Q_bar - t_critical * SE
     ci_upper = Q_bar + t_critical * SE
 
-    # Rate ratios (exponentiated coefficients and CI using t-quantiles)
     rate_ratio = np.exp(Q_bar)
     rate_ratio_ci_lower = np.exp(ci_lower)
     rate_ratio_ci_upper = np.exp(ci_upper)
 
-    # Significance stars
+    # stars use the Holm-corrected p-values
     significance = []
     for p in p_values_corrected:
         if p < 0.001:
@@ -338,11 +239,9 @@ def combine_mi_results(results_list):
         else:
             significance.append('')
 
-    # Formatted p-values
     p_values_fmt = p_values.apply(format_p)
     p_values_corrected_fmt = p_values_corrected.apply(format_p)
 
-    # Summary DataFrame
     results_df = pd.DataFrame({
         'Coefficient': Q_bar,
         'Std_Error': SE,
@@ -365,71 +264,11 @@ def combine_mi_results(results_list):
     return results_df, avg_dispersion
 
 
-
-# In[12]:
-
-
-# ========== 5. Main Pipeline ========== 
-# NOTE: SKIP THIS CELL - USE THE UPDATED VERSION BELOW
-n_imputations = 5
-for outcome in outcome_vars:
-    print(f'\n{"="*80}')
-    print(f'Analyzing: {outcome}')
-    print(f'{"="*80}')
-    if outcome not in df_filtered.columns:
-        print(f'Outcome {outcome} not found in data. Skipping...')
-        continue
-    df_prepared = prepare_data_for_mice(df_filtered, input_vars, outcome)
-    print('Prepared data shape:', df_prepared.shape)
-
-    df_prepared = add_interactions(
-        df_prepared,
-        base='Ethnicity HFEA',
-        others=['imd_decile', 'Financing Method', 'trigger_map', 'final_afc_total', 'Age at Egg Collection']
-    )
-    print('Shape after adding interactions:', df_prepared.shape)
-
-    imputed_datasets = perform_mice(df_prepared, n_imputations=n_imputations)
-
-
-    print(f'MICE completed: {len(imputed_datasets)} datasets')
-
-    check_and_correct_illegal_protocol_trigger_combinations(imputed_datasets)
-
-    results_list = []
-    for i, imputed_df in enumerate(imputed_datasets):
-        try:
-            results, dispersion = poisson_regression(imputed_df, outcome)
-            results_list.append((results, dispersion))
-            print(f'  Imputation {i+1}: Success (dispersion: {dispersion:.2f})')
-        except Exception as e:
-            print(f'  Imputation {i+1}: Failed - {str(e)}')
-    if len(results_list) == 0:
-        print('No successful regressions. Skipping this outcome.')
-        continue
-    combined_results, avg_dispersion = combine_mi_results(results_list)
-    print(f'Average dispersion: {avg_dispersion:.2f}')
-    print(combined_results.round(4))
-    csv_name = f'poisson_results_all_interactions_{outcome.replace(" ", "_").replace(".", "")}.csv'
-    combined_results.to_csv(csv_name, index=True)
-    print(f'Results exported to: {csv_name}')
-
-
-# In[13]:
-
-
-# ========== 5. Main Pipeline - UPDATED ==========
+# Main pipeline
 n_imputations = 5
 
-# Define interaction configurations
 interaction_configs = [
-    {'name': 'no_interactions', 'interactions': []},
-    {'name': 'ethnicity_x_age', 'interactions': ['Age at Egg Collection']},
-    {'name': 'ethnicity_x_bmi', 'interactions': ['BMI_Category']},
-    {'name': 'ethnicity_x_imd', 'interactions': ['imd_decile']},
-    {'name': 'ethnicity_x_trigger', 'interactions': ['trigger_map']},
-    {'name': 'ethnicity_x_infdiag', 'interactions': ['Inf Diagnosis New']},
-    {'name': 'ethnicity_x_financing', 'interactions': ['Financing Method']}
+    {'name': 'no_interactions', 'interactions': []}
 ]
 
 for outcome in outcome_vars:
@@ -441,54 +280,59 @@ for outcome in outcome_vars:
         print(f'Outcome {outcome} not found in data. Skipping...')
         continue
     
-    # Run each interaction configuration
     for config in interaction_configs:
         print(f'\n{"-"*80}')
         print(f'MODEL: {config["name"]} for {outcome}')
         print(f'{"-"*80}')
         
-        # Prepare data for this outcome
         df_prepared = prepare_data_for_mice(df_filtered, input_vars, outcome)
         print(f'Prepared data shape: {df_prepared.shape}')
-        
-        # Add interactions if specified
+
+        # The outcome stays in the imputation model: leaving it out biases the
+        # covariate-outcome associations towards the null.
+        imputed_datasets = perform_mice(df_prepared, n_imputations=n_imputations,
+                                        diagnostics_dir=OUTPUT_DIR if config['name'] == 'no_interactions' else None,
+                                        diagnostics_prefix=outcome)
+        print(f'MICE completed: {len(imputed_datasets)} datasets')
+
+        # imputation can produce protocol/trigger pairs that cannot occur together
+        check_and_correct_illegal_protocol_trigger_combinations(imputed_datasets)
+
         if config['interactions']:
-            df_prepared = add_interactions(
-                df_prepared,
-                base='Ethnicity HFEA',
-                others=config['interactions']
-            )
-            print(f'Shape after adding interactions with {config["interactions"]}: {df_prepared.shape}')
+            imputed_datasets = apply_interactions(
+                imputed_datasets, base='Ethnicity HFEA',
+                others=config['interactions'])
+            print(f'Shape after adding interactions with {config["interactions"]}: {imputed_datasets[0].shape}')
         else:
             print('No interactions added')
         
-        # Perform MICE imputation
-        imputed_datasets = perform_mice(df_prepared, n_imputations=n_imputations)
-        print(f'MICE completed: {len(imputed_datasets)} datasets')
-        
-        # Check and correct illegal combinations
-        check_and_correct_illegal_protocol_trigger_combinations(imputed_datasets)
-        
-        # Run Poisson regression on each imputed dataset
         results_list = []
+        contrast_list = []
         for i, imputed_df in enumerate(imputed_datasets):
             try:
                 results, dispersion = poisson_regression(imputed_df, outcome)
                 results_list.append((results, dispersion))
+                if config['name'] == 'no_interactions':
+                    try:
+                        contrast_list.append(marginal_differences(
+                            results,
+                            sm.add_constant(imputed_df[[c for c in imputed_df.columns if c != outcome]]),
+                            'Ethnicity HFEA'))
+                    except Exception as e:
+                        print(f'  Imputation {i+1}: marginal difference failed - {str(e)}')
                 print(f'  Imputation {i+1}: Success (dispersion: {dispersion:.2f})')
             except Exception as e:
                 print(f'  Imputation {i+1}: Failed - {str(e)}')
         
-        # Combine results if any successful regressions
         if len(results_list) == 0:
             print('No successful regressions. Skipping this configuration.')
             continue
             
         combined_results, avg_dispersion = combine_mi_results(results_list)
+        combined_results = attach_marginal_differences(combined_results, contrast_list)
         print(f'Average dispersion: {avg_dispersion:.2f}')
         print(combined_results.round(4))
         
-        # Export results with descriptive filename
         outcome_clean = outcome.replace(" ", "_").replace(".", "")
         csv_name = os.path.join(OUTPUT_DIR, f'poisson_results_{config["name"]}_{outcome_clean}.csv')
         combined_results.to_csv(csv_name, index=True)
@@ -498,18 +342,15 @@ for outcome in outcome_vars:
     print(f'COMPLETED ALL MODELS FOR: {outcome}')
     print(f'{"="*100}')
 
-# Analysis Summary
 print("Analysis Complete!")
 print("\nModels run for each outcome:")
-print("1. no_interactions - Baseline model with no interactions")
-print("2. ethnicity_x_age - Ethnicity HFEA × Age at Egg Collection")  
-print("3. ethnicity_x_bmi - Ethnicity HFEA × BMI")
-print("4. ethnicity_x_imd - Ethnicity HFEA × imd_decile")
-print("5. ethnicity_x_trigger - Ethnicity HFEA × trigger_map")
-print("6. ethnicity_x_infdiag - Ethnicity HFEA × Inf Diagnosis New")
-print("7. ethnicity_x_financing - Ethnicity HFEA × Financing Method")
-print(f"\nTotal: 7 models × {len(outcome_vars)} outcomes = {7 * len(outcome_vars)} CSV files generated")
+for i, config in enumerate(interaction_configs, 1):
+    base_var = config.get('base', 'Ethnicity HFEA')
+    if config['interactions']:
+        desc = f"{base_var} × " + ", ".join(config['interactions'])
+    else:
+        desc = "Baseline model with no interactions"
+    print(f"{i}. {config['name']} - {desc}")
+print(f"\nTotal: {len(interaction_configs)} models × {len(outcome_vars)} outcomes = {len(interaction_configs) * len(outcome_vars)} CSV files generated")
 
-# Analysis complete - results saved to CSV files
 print("All models completed successfully!")
-

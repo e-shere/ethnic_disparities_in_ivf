@@ -1,18 +1,19 @@
 #!/usr/bin/env python3
 """
-MICE Pipeline - Linear Regression for Rates (Adjusted) for Frozen Cycles
-Analyzes ethnicity effects on implantation rate with adjustment covariates.
+Frozen cycles: ethnicity and implantation rate, adjusted linear regression (OLS)
+on MICE-imputed data.
 
-Outcome: implant_rate (continuous, 0-1)
-Covariates: Age, BMI, IMD, Year of treatment, Frozen protocol type,
-            Cause of infertility, Financing method, Ethnicity HFEA
+Outcome: implant_rate (continuous, 0-1).
+Covariates: age, BMI category, IMD decile, treatment year, protocol type, cause
+of infertility, financing, embryos transferred, and partner ethnicity when
+INCLUDE_PARTNER_ETHNICITY=1. Reference ethnicity: White. Also refitted with
+each ethnicity x covariate interaction in turn.
+Run via run_all_pipelines.sh.
 """
 
 import pandas as pd
 import numpy as np
 from sklearn.experimental import enable_iterative_imputer  # noqa: F401
-from sklearn.impute import IterativeImputer
-from sklearn.ensemble import RandomForestRegressor
 import statsmodels.api as sm
 from statsmodels.stats.multitest import multipletests
 import warnings
@@ -22,15 +23,34 @@ from datetime import datetime
 
 warnings.filterwarnings('ignore')
 
+# shared MICE and pooling helpers (analysis/mice_common.py)
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from mice_common import (  # noqa: E402
+    perform_mice,
+    prepare_data_for_mice,
+    apply_interactions,
+    marginal_differences,
+    attach_marginal_differences,
+)
+
 # ========== Configuration ==========
 N_IMPUTATIONS = 5
-DATA_FILE = 'data/Frozen_AllClinics_27012026.pkl'
-OUTPUT_DIR = 'analysis/Results_Adjusted_Frozen_{}'.format(datetime.now().strftime("%d%m%Y"))
+# set by run_all_pipelines.sh
+DATA_FILE = os.environ['FROZEN_DATA_PATH']
 
-# Ethnicities to keep for analysis
+# 1 = restrict to couples whose partner ethnicity is one of the four groups and,
+# in adjusted models, add it as a covariate
+INCLUDE_PARTNER_ETHNICITY = os.environ['INCLUDE_PARTNER_ETHNICITY'].strip().lower() in ('1', 'true', 'yes')
+print(f"Loading data from: {DATA_FILE}")
+print(f"Include partner ethnicity: {INCLUDE_PARTNER_ETHNICITY}")
+OUTPUT_DIR = 'analysis/Results_Adjusted_Frozen_{}_{}'.format(
+    datetime.now().strftime("%d%m%Y"),
+    'partner' if INCLUDE_PARTNER_ETHNICITY else 'nopartner'
+)
+
 ETHNICITIES_TO_KEEP = ["White", "Black", "South Asian", "East/Other Asian"]
 
-# Input variables (adjusted model)
 INPUT_VARS = [
     'age',
     'bmi_cat',
@@ -43,22 +63,13 @@ INPUT_VARS = [
     'embryos_transferred'
 ]
 
-# Outcome variables (continuous rate)
+if INCLUDE_PARTNER_ETHNICITY:
+    INPUT_VARS.append('partner_ethnicity_hfea')
+
 OUTCOME_VARS = [
     'implant_rate',
 ]
 
-# Reference groups for categorical variables
-REFERENCE_GROUPS = {
-    'ethnicity_hfea': 'White',
-    'protocol_type': 'HRT',
-    'Inf Diagnosis New': 'Unexplained',
-    'financing_method': 'Private',
-    'embryos_transferred': 1,
-    'bmi_cat': 'Normal'
-}
-
-# Interaction configurations
 INTERACTION_CONFIGS = [
     {'name': 'no_interactions', 'interactions': []},
     {'name': 'ethnicity_x_age', 'interactions': ['age']},
@@ -74,43 +85,43 @@ INTERACTION_CONFIGS = [
 # ========== Helper Functions ==========
 
 def load_and_filter_data(data_file):
-    """Load frozen data and filter for analysis"""
+    """Load frozen cycles, restrict to the analysis cohort and clean covariates."""
     print(f"Loading data from {data_file}...")
     df = pd.read_pickle(data_file)
 
-    # Filter for specific ethnicities and valid age
     df_filtered = df[
         (df['ethnicity_hfea'].isin(ETHNICITIES_TO_KEEP)) &
         (df['age'] >= 18)
     ].copy()
 
-    # Create treat_year_adj (year - 2005)
+    if INCLUDE_PARTNER_ETHNICITY:
+        df_filtered = df_filtered[df_filtered['partner_ethnicity_hfea'].isin(ETHNICITIES_TO_KEEP)].copy()
+
+    # years since 2005
     df_filtered['treat_year_adj'] = pd.to_datetime(df_filtered['start_date']).dt.year - 2005
 
-    # Clean BMI (18-50 range)
+    # implausible or unexpected values become missing and are left to MICE
     df_filtered.loc[df_filtered['bmi'] < 18, 'bmi'] = np.nan
     df_filtered.loc[df_filtered['bmi'] > 50, 'bmi'] = np.nan
 
-    # Clean IMD decile (1-10)
     df_filtered['imd_decile'] = pd.to_numeric(df_filtered['imd_decile'], errors='coerce')
 
-    # Clean financing method
     df_filtered.loc[~df_filtered['financing_method'].isin(['NHS', 'Private']), 'financing_method'] = np.nan
 
-    # Clean protocol type
     valid_protocols = ['HRT', 'HRT with Downregulation', 'Natural']
     df_filtered.loc[~df_filtered['protocol_type'].isin(valid_protocols), 'protocol_type'] = np.nan
 
-    # Clean embryos transferred
     df_filtered.loc[df_filtered['embryos_transferred'] < 1, 'embryos_transferred'] = np.nan
 
-    # General cleaning: Replace -1 with NaN (handles missing outcomes and missing codes in predictors)
+    # -1 is the missing code in outcomes and coded predictors
     df_filtered = df_filtered.replace(-1, np.nan)
 
     print(f"Original shape: {df.shape}")
     print(f"Filtered shape: {df_filtered.shape}")
     print(f"\nEthnicity distribution:")
     print(df_filtered['ethnicity_hfea'].value_counts())
+    print(f"\nPartner Ethnicity distribution:")
+    print(df_filtered['partner_ethnicity_hfea'].value_counts())
     print(f"\nMissing values in key variables:")
     print(df_filtered[INPUT_VARS].isnull().sum())
 
@@ -122,69 +133,8 @@ def load_and_filter_data(data_file):
     return df_filtered
 
 
-def prepare_data_for_mice(df, input_vars, outcome_var):
-    """Prepare data for MICE imputation with dummy encoding"""
-    df_subset = df[input_vars + [outcome_var]].copy()
-
-    for cat_var, ref_group in REFERENCE_GROUPS.items():
-        if cat_var in df_subset.columns:
-            dummies = pd.get_dummies(df_subset[cat_var], prefix=cat_var)
-            ref_col = f'{cat_var}_{ref_group}'
-            if ref_col not in dummies.columns and f'{cat_var}_{ref_group}.0' in dummies.columns:
-                ref_col = f'{cat_var}_{ref_group}.0'
-
-            if ref_col in dummies.columns:
-                dummies = dummies.drop(ref_col, axis=1)
-            df_subset = pd.concat([df_subset.drop(cat_var, axis=1), dummies], axis=1)
-            print(f'Reference group for {cat_var}: {ref_group}')
-
-    for col in df_subset.columns:
-        if df_subset[col].dtype == 'object':
-            df_subset[col] = pd.to_numeric(df_subset[col], errors='coerce')
-
-    df_subset = df_subset.dropna(subset=[outcome_var])
-    return df_subset
-
-
-def add_interactions(df, base, others):
-    """Add interaction columns between base variable dummies and other variables"""
-    base_cols = [col for col in df.columns if col.startswith(base + '_')]
-    for other in others:
-        if other in df.columns and pd.api.types.is_numeric_dtype(df[other]):
-            # Numeric variable: interact each base dummy with the numeric column
-            for b in base_cols:
-                inter_col = f"{b}__X__{other}"
-                df[inter_col] = df[b] * df[other]
-        else:
-            # Categorical: interact all dummies
-            other_cols = [col for col in df.columns if col.startswith(other + '_')]
-            for b in base_cols:
-                for o in other_cols:
-                    inter_col = f"{b}__X__{o}"
-                    df[inter_col] = df[b] * df[o]
-    return df
-
-
-def perform_mice(df_prepared, n_imputations=5):
-    """Perform MICE imputation"""
-    mice = IterativeImputer(
-        estimator=RandomForestRegressor(n_estimators=100, random_state=42, n_jobs=-1),
-        max_iter=10,
-        random_state=42,
-        skip_complete=True
-    )
-    imputed_datasets = []
-    for i in range(n_imputations):
-        np.random.seed(42 + i)
-        mice.random_state = 42 + i
-        imputed_data = mice.fit_transform(df_prepared)
-        imputed_df = pd.DataFrame(imputed_data, columns=df_prepared.columns, index=df_prepared.index)
-        imputed_datasets.append(imputed_df)
-    return imputed_datasets
-
-
 def linear_regression(df_imputed, outcome_var):
-    """Run linear regression (OLS) on imputed dataset"""
+    """Fit OLS to one imputed dataset."""
     X_vars = [col for col in df_imputed.columns if col != outcome_var]
     X = sm.add_constant(df_imputed[X_vars])
     y = df_imputed[outcome_var]
@@ -194,7 +144,7 @@ def linear_regression(df_imputed, outcome_var):
 
 
 def combine_mi_results(results_list):
-    """Combine results from multiple imputations using Rubin's rules"""
+    """Pool fits across imputations with Rubin's rules and Holm-adjust the p-values."""
 
     def format_p(p):
         return "<0.0001" if p < 0.0001 else f"{p:.4f}"
@@ -206,25 +156,23 @@ def combine_mi_results(results_list):
     coefs_df = pd.DataFrame(coefs)
     ses_df = pd.DataFrame(ses)
 
-    # Rubin's Rules
     Q_bar = coefs_df.mean()
     U_bar = (ses_df ** 2).mean()
     B = coefs_df.var(ddof=1)
     T_var = U_bar + (1 + 1/n_imputations) * B
     SE = np.sqrt(T_var)
 
-    # Degrees of freedom
+    # Rubin (1987) df; B = 0 gives infinite df, stored as 1e6
     df_num = (1 + 1/n_imputations) * B
     df_denom = U_bar
     with np.errstate(divide='ignore', invalid='ignore'):
         df_values = (n_imputations - 1) * ((1 + df_denom / df_num) ** 2)
     df_values = df_values.replace([np.inf, -np.inf], np.nan).fillna(1e6)
 
-    # t-statistic and p-values
     t_stats = Q_bar / SE
     p_values = 2 * (1 - t.cdf(np.abs(t_stats), df_values))
 
-    # Holm-Bonferroni correction (excluding intercept)
+    # Holm over all coefficients in the model except the intercept
     p_values = pd.Series(p_values, index=Q_bar.index)
     p_values_no_intercept = p_values[p_values.index != 'const']
 
@@ -235,12 +183,11 @@ def combine_mi_results(results_list):
     else:
         p_values_corrected = p_values
 
-    # Confidence intervals
     t_critical = t.ppf(0.975, df_values)
     ci_lower = Q_bar - t_critical * SE
     ci_upper = Q_bar + t_critical * SE
 
-    # Significance stars
+    # stars use the Holm-corrected p-values
     significance = []
     for p in p_values_corrected:
         if p < 0.001:
@@ -275,14 +222,11 @@ def combine_mi_results(results_list):
 # ========== Main Pipeline ==========
 
 def main():
-    # Create output directory
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     print(f"Output directory: {OUTPUT_DIR}")
 
-    # Load and filter data
     df_filtered = load_and_filter_data(DATA_FILE)
 
-    # Process each outcome
     for outcome in OUTCOME_VARS:
         print(f'\n{"="*100}')
         print(f'ANALYZING OUTCOME: {outcome}')
@@ -292,37 +236,41 @@ def main():
             print(f'Outcome {outcome} not found in data. Skipping...')
             continue
 
-        # Run each interaction configuration
         for config in INTERACTION_CONFIGS:
             print(f'\n{"-"*80}')
             print(f'MODEL: {config["name"]} for {outcome}')
             print(f'{"-"*80}')
 
-            # Prepare data
             df_prepared = prepare_data_for_mice(df_filtered, INPUT_VARS, outcome)
             print(f'Prepared data shape: {df_prepared.shape}')
 
-            # Add interactions if specified
+            imputed_datasets = perform_mice(df_prepared, n_imputations=N_IMPUTATIONS,
+                                            diagnostics_dir=OUTPUT_DIR if config['name'] == 'no_interactions' else None,
+                                            diagnostics_prefix=outcome)
+            print(f'MICE completed: {len(imputed_datasets)} datasets')
+
             if config['interactions']:
-                df_prepared = add_interactions(
-                    df_prepared,
-                    base='ethnicity_hfea',
-                    others=config['interactions']
-                )
-                print(f'Shape after adding interactions with {config["interactions"]}: {df_prepared.shape}')
+                imputed_datasets = apply_interactions(
+                    imputed_datasets, base='ethnicity_hfea',
+                    others=config['interactions'])
+                print(f'Shape after adding interactions with {config["interactions"]}: {imputed_datasets[0].shape}')
             else:
                 print('No interactions added')
 
-            # Perform MICE imputation
-            imputed_datasets = perform_mice(df_prepared, n_imputations=N_IMPUTATIONS)
-            print(f'MICE completed: {len(imputed_datasets)} datasets')
-
-            # Run linear regression on each imputed dataset
             results_list = []
+            contrast_list = []
             for i, imputed_df in enumerate(imputed_datasets):
                 try:
                     results = linear_regression(imputed_df, outcome)
                     results_list.append(results)
+                    if config['name'] == 'no_interactions':
+                        try:
+                            contrast_list.append(marginal_differences(
+                                results,
+                                sm.add_constant(imputed_df[[c for c in imputed_df.columns if c != outcome]]),
+                                'ethnicity_hfea'))
+                        except Exception as e:
+                            print(f'  Imputation {i+1}: marginal difference failed - {str(e)}')
                     print(f'  Imputation {i+1}: Success')
                 except Exception as e:
                     print(f'  Imputation {i+1}: Failed - {str(e)}')
@@ -331,11 +279,10 @@ def main():
                 print('No successful regressions. Skipping this configuration.')
                 continue
 
-            # Combine results
-            combined_results = combine_mi_results(results_list)
+            combined_results = attach_marginal_differences(
+                combine_mi_results(results_list), contrast_list)
             print(combined_results.round(4))
 
-            # Export results
             outcome_clean = outcome.replace(" ", "_").replace(".", "")
             csv_name = os.path.join(OUTPUT_DIR, f'LR_results_{config["name"]}_{outcome_clean}.csv')
             combined_results.to_csv(csv_name, index=True)
@@ -347,15 +294,14 @@ def main():
 
     print("\n\nLinear Regression Analysis Complete (Adjusted)!")
     print("\nModels run for each outcome:")
-    print("1. no_interactions - Baseline adjusted model")
-    print("2. ethnicity_x_age - Ethnicity HFEA x Age")
-    print("3. ethnicity_x_bmi - Ethnicity HFEA x BMI")
-    print("4. ethnicity_x_imd - Ethnicity HFEA x IMD decile")
-    print("5. ethnicity_x_protocol - Ethnicity HFEA x Frozen protocol type")
-    print("6. ethnicity_x_infdiag - Ethnicity HFEA x Infertility diagnosis")
-    print("6. ethnicity_x_financing - Ethnicity HFEA x Financing method")
-    print("7. ethnicity_x_embryos - Ethnicity HFEA x Embryos transferred")
-    print(f"\nTotal: 7 models x {len(OUTCOME_VARS)} outcomes = {7 * len(OUTCOME_VARS)} CSV files generated")
+    for i, config in enumerate(INTERACTION_CONFIGS, 1):
+        if config['interactions']:
+            desc = "ethnicity_hfea x " + ", ".join(config['interactions'])
+        else:
+            desc = "Baseline adjusted model"
+        print(f"{i}. {config['name']} - {desc}")
+    print(f"\nTotal: {len(INTERACTION_CONFIGS)} models x {len(OUTCOME_VARS)} outcomes = "
+          f"{len(INTERACTION_CONFIGS) * len(OUTCOME_VARS)} CSV files generated")
     print(f"Results saved to: {OUTPUT_DIR}")
 
 
